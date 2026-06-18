@@ -1,0 +1,224 @@
+@page "/claims"
+@rendermode InteractiveServer
+@inject IClaimService ClaimService
+@inject NavigationManager Navigation
+
+<PageTitle>All Claims | Claims Tracker</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Claims</h1>
+        <p class="page-subtitle">
+            @if (_isLoading)
+            {
+                <span>Loading...</span>
+            }
+            else
+            {
+                <span>@_claims.Count claim@(_claims.Count != 1 ? "s" : "") found</span>
+            }
+        </p>
+    </div>
+    <a href="claims/create" class="btn btn-primary" id="btn-new-claim">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+        </svg>
+        New Claim
+    </a>
+</div>
+
+<!-- Search Bar -->
+<div class="search-container">
+    <div class="search-input-wrapper">
+        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+        </svg>
+        <input type="text"
+               id="search-claims"
+               class="search-input"
+               placeholder="Search by claim number, client name or email..."
+               aria-label="Search claims"
+               value="@_searchTerm"
+               @oninput="HandleSearch" />
+        @if (!string.IsNullOrEmpty(_searchTerm))
+        {
+            <button class="search-clear" @onclick="ClearSearch" aria-label="Clear search">×</button>
+        }
+    </div>
+</div>
+
+<!-- Content States -->
+@if (_isLoading)
+{
+    <div class="loading-spinner">
+        <div class="spinner" role="status" aria-label="Loading claims"></div>
+        <p>Loading claims...</p>
+    </div>
+}
+else if (_claims.Count == 0)
+{
+    <div class="empty-state">
+        <div class="empty-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM6 20V4h5v7h7v9H6z"/>
+            </svg>
+        </div>
+        <h3>No claims found</h3>
+        <p>@(string.IsNullOrEmpty(_searchTerm)
+            ? "Create your first claim to get started."
+            : $"No results for \"{_searchTerm}\". Try different search terms.")</p>
+        @if (string.IsNullOrEmpty(_searchTerm))
+        {
+            <a href="claims/create" class="btn btn-primary" id="btn-create-first">Create First Claim</a>
+        }
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-wrapper">
+            <table class="claims-table" id="claims-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Claim No.</th>
+                        <th scope="col">Client</th>
+                        <th scope="col">Amount</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Created</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var claim in _claims)
+                    {
+                        <tr class="@(_deleteConfirmId == claim.Id ? "row-deleting" : "")">
+                            <td>
+                                <span class="claim-number">@claim.ClaimNumber</span>
+                            </td>
+                            <td>
+                                <div class="client-info">
+                                    <span class="client-name">@claim.ClientName</span>
+                                    <span class="client-email">@claim.ClientEmail</span>
+                                </div>
+                            </td>
+                            <td><span class="amount">@claim.Amount.ToString("C")</span></td>
+                            <td>
+                                <span class="badge @GetStatusClass(claim.Status)">
+                                    @GetStatusLabel(claim.Status)
+                                </span>
+                            </td>
+                            <td>
+                                <span class="date">@claim.CreatedAt.ToString("MMM dd, yyyy")</span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a href="claims/edit/@claim.Id"
+                                       class="btn btn-sm btn-ghost"
+                                       id="btn-edit-@claim.Id"
+                                       title="Edit this claim">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                                        </svg>
+                                        Edit
+                                    </a>
+
+                                    @if (_deleteConfirmId == claim.Id)
+                                    {
+                                        <!-- Inline confirmation — no modal needed -->
+                                        <span class="delete-confirm">
+                                            <span class="confirm-text">Delete?</span>
+                                            <button class="btn btn-sm btn-danger"
+                                                    id="btn-confirm-delete-@claim.Id"
+                                                    @onclick="() => ConfirmDelete(claim.Id)">
+                                                Yes
+                                            </button>
+                                            <button class="btn btn-sm btn-ghost"
+                                                    id="btn-cancel-delete-@claim.Id"
+                                                    @onclick="CancelDelete">
+                                                No
+                                            </button>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-danger-ghost"
+                                                id="btn-delete-@claim.Id"
+                                                title="Delete this claim"
+                                                @onclick="() => RequestDelete(claim.Id)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                                                <path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                                            </svg>
+                                            Delete
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Claim> _claims      = new();
+    private string      _searchTerm  = string.Empty;
+    private bool        _isLoading   = true;
+    private int?        _deleteConfirmId = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadClaimsAsync();
+    }
+
+    // Called on every keystroke in the search input (oninput event).
+    // Blazor re-renders the table after each await completes.
+    private async Task HandleSearch(ChangeEventArgs e)
+    {
+        _searchTerm = e.Value?.ToString() ?? string.Empty;
+        await LoadClaimsAsync();
+    }
+
+    private async Task ClearSearch()
+    {
+        _searchTerm = string.Empty;
+        await LoadClaimsAsync();
+    }
+
+    private async Task LoadClaimsAsync()
+    {
+        _isLoading = true;
+        // Pass the search term to the service — LINQ filtering happens in the DB
+        _claims    = await ClaimService.GetAllClaimsAsync(_searchTerm);
+        _isLoading = false;
+    }
+
+    // Two-step delete: request → confirm → delete
+    // This prevents accidental deletions without needing a modal dialog.
+    private void RequestDelete(int id)  => _deleteConfirmId = id;
+    private void CancelDelete()         => _deleteConfirmId = null;
+
+    private async Task ConfirmDelete(int id)
+    {
+        await ClaimService.DeleteClaimAsync(id);
+        _deleteConfirmId = null;
+        await LoadClaimsAsync(); // Refresh the list
+    }
+
+    private static string GetStatusClass(ClaimStatus status) => status switch
+    {
+        ClaimStatus.Submitted => "badge-submitted",
+        ClaimStatus.InReview  => "badge-review",
+        ClaimStatus.Approved  => "badge-approved",
+        ClaimStatus.Rejected  => "badge-rejected",
+        ClaimStatus.Paid      => "badge-paid",
+        _                     => "badge-default"
+    };
+
+    private static string GetStatusLabel(ClaimStatus status) => status switch
+    {
+        ClaimStatus.InReview => "In Review",
+        _                    => status.ToString()
+    };
+}

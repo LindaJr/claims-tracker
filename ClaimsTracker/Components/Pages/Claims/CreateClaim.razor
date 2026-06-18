@@ -1,0 +1,167 @@
+@page "/claims/create"
+@rendermode InteractiveServer
+@inject IClaimService ClaimService
+@inject NavigationManager Navigation
+
+<PageTitle>New Claim | Claims Tracker</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">New Claim</h1>
+        <p class="page-subtitle">Submit a new insurance claim</p>
+    </div>
+    <a href="claims" class="btn btn-ghost">← Back to Claims</a>
+</div>
+
+<div class="form-card">
+
+    @*
+        EditForm — Blazor's built-in form component.
+        Model="_dto"         → binds all inputs to the ClaimDto fields.
+        OnValidSubmit        → only fires if ALL validation rules pass.
+
+        DataAnnotationsValidator reads [Required], [EmailAddress],
+        [Range] etc. from ClaimDto and displays errors automatically.
+
+        The flow when a user submits:
+          1. Browser sends the event over SignalR (WebSocket)
+          2. Blazor validates the model on the server
+          3. If valid → OnValidSubmit (HandleSubmit) runs
+          4. HandleSubmit calls ClaimService.CreateClaimAsync(dto)
+          5. Service maps DTO → Entity → EF Core → SQLite INSERT
+          6. Navigate to the edit page with a success banner
+    *@
+    <EditForm Model="_dto" OnValidSubmit="HandleSubmit" id="create-claim-form">
+        <DataAnnotationsValidator />
+
+        @if (_errorMessage is not null)
+        {
+            <div class="alert alert-error" id="error-message">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                </svg>
+                @_errorMessage
+            </div>
+        }
+
+        <div class="form-grid">
+
+            <div class="form-group">
+                <label for="client-name" class="form-label">
+                    Client Name <span class="required" aria-label="required">*</span>
+                </label>
+                <InputText id="client-name"
+                           class="form-input"
+                           placeholder="e.g. Alice Johnson"
+                           @bind-Value="_dto.ClientName"
+                           autocomplete="name" />
+                <ValidationMessage For="@(() => _dto.ClientName)" class="form-error" />
+            </div>
+
+            <div class="form-group">
+                <label for="client-email" class="form-label">
+                    Client Email <span class="required" aria-label="required">*</span>
+                </label>
+                <InputText id="client-email"
+                           class="form-input"
+                           placeholder="e.g. alice@example.com"
+                           @bind-Value="_dto.ClientEmail"
+                           autocomplete="email" />
+                <ValidationMessage For="@(() => _dto.ClientEmail)" class="form-error" />
+            </div>
+
+            <div class="form-group">
+                <label for="amount" class="form-label">
+                    Claim Amount ($) <span class="required" aria-label="required">*</span>
+                </label>
+                <InputNumber id="amount"
+                             class="form-input"
+                             placeholder="e.g. 5000.00"
+                             @bind-Value="_dto.Amount" />
+                <ValidationMessage For="@(() => _dto.Amount)" class="form-error" />
+            </div>
+
+            <div class="form-group">
+                <label for="date-of-incident" class="form-label">
+                    Date of Incident <span class="required" aria-label="required">*</span>
+                </label>
+                <InputDate id="date-of-incident"
+                           class="form-input"
+                           @bind-Value="_dto.DateOfIncident" />
+                <ValidationMessage For="@(() => _dto.DateOfIncident)" class="form-error" />
+            </div>
+
+            <div class="form-group form-group-full">
+                <label for="description" class="form-label">
+                    Description <span class="required" aria-label="required">*</span>
+                </label>
+                <InputTextArea id="description"
+                               class="form-input form-textarea"
+                               placeholder="Describe the incident and the nature of the claim in detail..."
+                               rows="5"
+                               @bind-Value="_dto.Description" />
+                <ValidationMessage For="@(() => _dto.Description)" class="form-error" />
+            </div>
+
+        </div>
+
+        <div class="form-footer">
+            <p class="form-note">
+                <span class="required">*</span> Required fields. Status is set to
+                <span class="badge badge-submitted">Submitted</span> automatically.
+            </p>
+            <div class="form-actions">
+                <a href="claims" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-primary" id="btn-submit-claim" disabled="@_isSubmitting">
+                    @if (_isSubmitting)
+                    {
+                        <div class="spinner spinner-sm"></div>
+                        <span>Creating...</span>
+                    }
+                    else
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                        </svg>
+                        <span>Create Claim</span>
+                    }
+                </button>
+            </div>
+        </div>
+
+    </EditForm>
+</div>
+
+@code {
+    // _dto is the FORM MODEL — EditForm binds all InputText, InputNumber etc.
+    // to properties on this object via @bind-Value="_dto.PropertyName"
+    private readonly ClaimDto _dto = new()
+    {
+        DateOfIncident = DateTime.Today
+    };
+
+    private bool    _isSubmitting = false;
+    private string? _errorMessage = null;
+
+    private async Task HandleSubmit()
+    {
+        _isSubmitting = true;
+        _errorMessage = null;
+
+        try
+        {
+            // Pass the validated DTO to the service.
+            // Service creates the entity, generates ClaimNumber, saves to DB.
+            var newClaim = await ClaimService.CreateClaimAsync(_dto);
+
+            // Navigate to the edit page — passing ?created=true so it shows
+            // a "created successfully" banner when it loads
+            Navigation.NavigateTo($"/claims/edit/{newClaim.Id}?created=true");
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Failed to create claim: {ex.Message}";
+            _isSubmitting = false;
+        }
+    }
+}

@@ -1,0 +1,47 @@
+## ============================================================
+## .gitignore for .NET 8 Blazor Server / EF Core / SQLite
+## ============================================================
+
+# Build output
+bin/
+obj/
+
+# SQLite database files (generated at runtime — never commit these)
+*.db
+*.db-shm
+*.db-wal
+
+# User-specific Visual Studio files
+*.user
+*.suo
+.vs/
+
+# NuGet packages (restored automatically — don't commit)
+packages/
+*.nupkg
+.nuget/
+
+# Publish output
+publish/
+**/publish/
+
+# Environment-specific app settings (if you add secrets later)
+appsettings.Local.json
+appsettings.*.local.json
+
+# Rider IDE
+.idea/
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp

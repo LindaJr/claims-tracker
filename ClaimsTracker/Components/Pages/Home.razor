@@ -1,0 +1,209 @@
+@page "/"
+@rendermode InteractiveServer
+
+@*
+    @page "/" — This component handles the "/" route (home/dashboard).
+
+    @rendermode InteractiveServer — Enables Blazor Server interactivity.
+    Without this, the page renders once and is static HTML.
+    With this, Blazor maintains a SignalR connection so C# @code
+    methods can update the UI in real time without page reloads.
+
+    @inject — Dependency Injection in Blazor.
+    Instead of `new ClaimService()`, the DI container provides a
+    pre-configured ClaimService (with its ApplicationDbContext) here.
+*@
+
+@inject IClaimService ClaimService
+
+<PageTitle>Dashboard | Claims Tracker</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Insurance claims overview</p>
+    </div>
+    <a href="claims/create" class="btn btn-primary" id="btn-dashboard-new-claim">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+        </svg>
+        New Claim
+    </a>
+</div>
+
+@if (_stats is null)
+{
+    <div class="loading-spinner">
+        <div class="spinner" role="status" aria-label="Loading"></div>
+        <p>Loading dashboard...</p>
+    </div>
+}
+else
+{
+    <!-- ======================================================
+         STAT CARDS — demonstrate LINQ aggregation results
+         ====================================================== -->
+    <div class="stats-grid" role="region" aria-label="Claims statistics">
+
+        <div class="stat-card stat-total">
+            <div class="stat-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5z"/>
+                </svg>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value" id="stat-total">@_stats.Total</div>
+                <div class="stat-label">Total Claims</div>
+            </div>
+        </div>
+
+        <div class="stat-card stat-awaiting">
+            <div class="stat-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                </svg>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value" id="stat-awaiting">@_stats.AwaitingReview</div>
+                <div class="stat-label">Awaiting Review</div>
+            </div>
+        </div>
+
+        <div class="stat-card stat-approved">
+            <div class="stat-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                </svg>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value" id="stat-approved">@_stats.Approved</div>
+                <div class="stat-label">Approved</div>
+            </div>
+        </div>
+
+        <div class="stat-card stat-rejected">
+            <div class="stat-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                </svg>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value" id="stat-rejected">@_stats.Rejected</div>
+                <div class="stat-label">Rejected</div>
+            </div>
+        </div>
+
+        <div class="stat-card stat-paid">
+            <div class="stat-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/>
+                </svg>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value" id="stat-paid">@_stats.Paid</div>
+                <div class="stat-label">Paid Out</div>
+            </div>
+        </div>
+
+        <div class="stat-card stat-amount">
+            <div class="stat-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/>
+                </svg>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value stat-value-sm" id="stat-total-amount">@_stats.TotalClaimsAmount.ToString("C0")</div>
+                <div class="stat-label">Total Value</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ======================================================
+         RECENT CLAIMS TABLE
+         ====================================================== -->
+    @if (_recentClaims.Count > 0)
+    {
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Recent Claims</h2>
+                <a href="claims" class="btn btn-ghost btn-sm" id="btn-view-all">View All →</a>
+            </div>
+            <div class="table-wrapper">
+                <table class="claims-table" id="recent-claims-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Claim No.</th>
+                            <th scope="col">Client</th>
+                            <th scope="col">Amount</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var claim in _recentClaims)
+                        {
+                            <tr>
+                                <td>
+                                    <a href="claims/edit/@claim.Id" class="claim-number-link">
+                                        <span class="claim-number">@claim.ClaimNumber</span>
+                                    </a>
+                                </td>
+                                <td>
+                                    <div class="client-info">
+                                        <span class="client-name">@claim.ClientName</span>
+                                        <span class="client-email">@claim.ClientEmail</span>
+                                    </div>
+                                </td>
+                                <td><span class="amount">@claim.Amount.ToString("C")</span></td>
+                                <td><span class="badge @GetStatusClass(claim.Status)">@GetStatusLabel(claim.Status)</span></td>
+                                <td><span class="date">@claim.CreatedAt.ToString("MMM dd, yyyy")</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    /*
+     * @code block — C# logic for this Blazor component.
+     * This is what makes Blazor different from plain HTML:
+     * your UI logic lives right alongside the markup, in C#.
+     *
+     * Fields prefixed with _ are private backing fields,
+     * bound to the template above with @_stats, @_recentClaims etc.
+     */
+
+    private DashboardStats? _stats;
+    private List<Claim> _recentClaims = new();
+
+    // OnInitializedAsync is a Blazor lifecycle method.
+    // It runs ONCE when the component first loads.
+    // It's async because we're awaiting database calls.
+    protected override async Task OnInitializedAsync()
+    {
+        // Both calls go to the database via ClaimService → EF Core → SQLite
+        _stats        = await ClaimService.GetDashboardStatsAsync();
+        _recentClaims = (await ClaimService.GetAllClaimsAsync()).Take(5).ToList();
+    }
+
+    // Pattern matching expression (C# switch expression) — maps enum → CSS class
+    private static string GetStatusClass(ClaimStatus status) => status switch
+    {
+        ClaimStatus.Submitted => "badge-submitted",
+        ClaimStatus.InReview  => "badge-review",
+        ClaimStatus.Approved  => "badge-approved",
+        ClaimStatus.Rejected  => "badge-rejected",
+        ClaimStatus.Paid      => "badge-paid",
+        _                     => "badge-default"
+    };
+
+    private static string GetStatusLabel(ClaimStatus status) => status switch
+    {
+        ClaimStatus.InReview => "In Review",
+        _                    => status.ToString()
+    };
+}

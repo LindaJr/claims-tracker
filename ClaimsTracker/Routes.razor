@@ -1,0 +1,32 @@
+@using ClaimsTracker.Components.Layout
+
+<!--
+    Routes.razor — The Blazor Router
+    ================================
+    The Router scans all @page-decorated components in this assembly
+    and matches the current URL to the correct component.
+
+    Found: URL matched a @page route → render it inside the layout
+    NotFound: No @page matched → show the 404 message below
+-->
+<Router AppAssembly="typeof(App).Assembly">
+    <Found Context="routeData">
+        <!--
+            RouteView renders the matched component.
+            DefaultLayout wraps every page in MainLayout
+            (the sidebar + content shell) unless a page specifies its own.
+        -->
+        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>404 — Page Not Found | Claims Tracker</PageTitle>
+        <LayoutView Layout="typeof(MainLayout)">
+            <div class="not-found">
+                <h1>404</h1>
+                <p>The page you're looking for doesn't exist.</p>
+                <a href="/" class="btn btn-primary">← Back to Dashboard</a>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>

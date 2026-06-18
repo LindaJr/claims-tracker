@@ -1,0 +1,41 @@
+@inherits LayoutComponentBase
+
+@*
+    MainLayout.razor — The App Shell
+    =================================
+    Every page is wrapped inside this layout component.
+    @Body is replaced by the content of whatever @page component
+    matches the current URL.
+
+    Layout components inherit from LayoutComponentBase (not ComponentBase).
+    They must render @Body somewhere to display the page content.
+*@
+
+<div class="app-wrapper">
+    <!-- Sidebar: fixed left navigation panel -->
+    <aside class="sidebar" role="navigation" aria-label="Main navigation">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="logo-icon" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <span class="logo-title">ClaimsTracker</span>
+                    <span class="logo-subtitle">Insurance Platform</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- NavMenu is a separate component for cleanliness -->
+        <NavMenu />
+    </aside>
+
+    <!-- Main content area: pages render here via @Body -->
+    <main class="main-content" role="main">
+        <div class="page-container">
+            @Body
+        </div>
+    </main>
+</div>
